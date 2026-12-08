@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система сортування фруктів</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="top-nav">
+        <div class="logo">Система сортування фруктів</div>
+        <nav class="nav-links">
+            <a href="#" class="active">Огляд системи</a>
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <div class="left-column">
+            <div class="card video-card">
+                <div class="card-header">
+                    <span>Камера конвеєра</span>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <select id="camera-select" class="form-select-sm">
+                            <option value="1">Камера 1 (Зверху)</option>
+                            <option value="2">Камера 2 (Збоку)</option>
+                        </select>
+                        <span class="status-indicator success">● Камера підключена</span>
+                    </div>
+                </div>
+                <div class="video-container">
+                    <img id="video-feed" src="http://localhost:8000/api/video_feed?cam=1" alt="Відеопотік конвеєра">
+                </div>
+                <div class="video-footer">
+                    <span>Виявлено:</span> <span class="badge secondary" id="current-detection-badge">Об'єкт не виявлено</span>
+                </div>
+            </div>
+
+            <div class="card stats-row">
+                <div class="stat-box">
+                    <span class="stat-title">Відсортовано сьогодні</span>
+                    <div class="stat-value"><span id="stat-total">0</span> <small>шт.</small></div>
+                </div>
+                <div class="stat-box border-left">
+                    <span class="stat-title">Свіжі фрукти</span>
+                    <div class="stat-value text-success"><span id="stat-fresh">0</span> <small id="pct-fresh">0%</small></div>
+                </div>
+                <div class="stat-box border-left">
+                    <span class="stat-title">Зіпсовані фрукти</span>
+                    <div class="stat-value text-danger"><span id="stat-rotten">0</span> <small id="pct-rotten">0%</small></div>
+                </div>
+            </div>
+
+            <div class="card chart-card">
+                <div class="card-header">
+                    <div>
+                        <h3>Обсяг сортування</h3>
+                        <span class="stat-subtitle" id="chart-subtitle">Дані з бази даних</span>
+                    </div>
+                    <select id="period-select" class="form-select-sm">
+                        <option value="hour">За годину (поточна)</option>
+                        <option value="day" selected>За добу (сьогодні)</option>
+                        <option value="week">За тиждень (останні 7 днів)</option>
+                    </select>
+                </div>
+                <div class="chart-container-line">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <div class="card select-card">
+                <h3>Поточний фрукт</h3>
+                <select id="fruit-select" class="form-select">
+                </select>
+                <button class="btn-text" id="open-modal-btn">+ Додати новий фрукт</button>
+                <button class="btn-text text-danger" id="delete-fruit-btn" style="margin-top: 5px;">- Видалити поточний фрукт</button>
+            </div>
+
+            <div class="card donut-card">
+                <div class="card-header">
+                    <h3>Результати сортування</h3>
+                    <select id="donut-period-select" class="form-select-sm">
+                        <option value="hour">За годину</option>
+                        <option value="day" selected>За добу</option>
+                        <option value="week">За 7 днів</option>
+                    </select>
+                </div>
+                <div class="chart-container-donut">
+                    <canvas id="donutChart"></canvas>
+                    <div class="donut-inner-text" id="donut-center-text">0%<br><small>свіжих фруктів</small></div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="dot bg-success"></span> Свіжі
+                        <span class="legend-val" id="leg-fresh">0 шт.</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="dot bg-danger"></span> Зіпсовані
+                        <span class="legend-val" id="leg-rotten">0 шт.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card control-card">
+                <div class="card-header">
+                    <h3>Керування системою</h3>
+                </div>
+                <div class="system-status">
+                    <span>Стан конвеєра</span>
+                    <span class="status-indicator success" id="system-status-text">● Сортування активне</span>
+                </div>
+                <div class="control-buttons">
+                    <button class="btn btn-start" id="btn-start">▷ Старт</button>
+                    <button class="btn btn-stop" id="btn-stop">■ Стоп</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО ДОДАВАННЯ ФРУКТА -->
+    <div id="fruit-modal" class="modal">
+        <div class="modal-content">
+            <h3>Додати новий фрукт та моделі</h3>
+            <form id="add-fruit-form">
+                <div class="form-group">
+                    <label>Назва фрукта:</label>
+                    <input type="text" id="modal-name" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Опис:</label>
+                    <textarea id="modal-desc" class="form-input"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Файл детекції (.pt):</label>
+                    <input type="file" id="modal-detector" accept=".pt" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Файл класифікації (.pt):</label>
+                    <input type="file" id="modal-classifier" accept=".pt" required class="form-input">
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn-start">Зберегти</button>
+                    <button type="button" class="btn btn-stop" id="close-modal-btn">Скасувати</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
